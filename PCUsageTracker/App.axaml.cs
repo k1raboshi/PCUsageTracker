@@ -2,8 +2,11 @@ using System;
 using System.IO;
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+
+using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,8 +23,27 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        DataContext = this;
+    }
+    [RelayCommand]
+    private void Show()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow is { } win)
+        {
+            win.Show();
+            win.WindowState = WindowState.Normal;
+            win.Activate();
+        }
     }
 
+    [RelayCommand]
+    private void Exit()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.Shutdown();
+        }
+    }
     public override void OnFrameworkInitializationCompleted()
     {
         var dir = Path.Combine(
@@ -41,6 +63,7 @@ public partial class App : Application
             db.Database.EnsureCreated();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var tracker = provider.GetRequiredService<UsageTracker>();
             desktop.Exit += (_, _) => tracker.Stop();
 
