@@ -33,6 +33,7 @@ public partial class App : Application
         services.AddDbContextFactory<AppDbContext>(o =>
             o.UseSqlite($"Data Source={Path.Combine(dir, "usage.db")}"));
         services.AddSingleton<UsageTracker>();
+        services.AddSingleton<UsageStats>();
         services.AddTransient<MainWindowViewModel>();
         var provider = services.BuildServiceProvider();
 
