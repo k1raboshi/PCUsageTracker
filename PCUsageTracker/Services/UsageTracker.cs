@@ -38,15 +38,17 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
         }
 
         var current = ActiveWindow.GetActiveWindow();
-        if (current is null || current.ProcessName == _open?.ProcessName) return;
+        if (current is null) return;
+
+        if (current.ProcessName == _open?.ProcessName)
+        {
+            if (now - _lastSaveUtc >= SaveInterval) SaveEnd(now);
+            return;
+        }
 
         CloseOpenSpan(now);
         OpenSpan(current, now);
-
-        if (_open is not null && now - _lastSaveUtc >= SaveInterval)
-        {
-            SaveEnd(now);
-        }
+        _lastSaveUtc = now;
     }
 
     private void OpenSpan(ActiveWindowInfo window, DateTime now)
@@ -67,11 +69,7 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
     private void CloseOpenSpan(DateTime now)
     {
         if (_open is null) return;
-
-        using var db = dbFactory.CreateDbContext();
-        db.UsageSpans
-            .Where(s => s.Id == _open.Id)
-            .ExecuteUpdate(s => s.SetProperty(x => x.EndUtc, now));
+        SaveEnd(now);
         _open = null;
     }
 
