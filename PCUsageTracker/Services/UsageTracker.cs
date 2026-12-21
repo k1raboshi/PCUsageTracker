@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 
+using Avalonia.Threading;
+
 using Microsoft.EntityFrameworkCore;
 
 using PCUsageTracker.Data;
@@ -10,14 +12,17 @@ namespace PCUsageTracker.Services;
 
 public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
 {
+    public event EventHandler? Changed;
     private UsageSpan? _open;
     public string? CurrentProcess => _open?.ProcessName;
     private static readonly TimeSpan IdleThreshold = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
+    private readonly DispatcherTimer _timerUpdate = new() { Interval = TimeSpan.FromSeconds(1) };
     private DateTime _lastSaveUtc;
     private DateTime _lastTickUtc;
     public void Stop()
     {
+        _timerUpdate.Stop();
         CloseOpenSpan(DateTime.UtcNow);
     }
     public void Update()
@@ -64,6 +69,7 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
         using var db = dbFactory.CreateDbContext();
         db.UsageSpans.Add(_open);
         db.SaveChanges();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private void CloseOpenSpan(DateTime now)
@@ -80,5 +86,11 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
           .Where(s => s.Id == _open!.Id)
           .ExecuteUpdate(s => s.SetProperty(x => x.EndUtc, now));
         _lastSaveUtc = now;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+    public void Start()
+    {
+        _timerUpdate.Tick += (_, _) => Update();
+        _timerUpdate.Start();
     }
 }
