@@ -25,10 +25,17 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void Update()
     {
+        if (IdleDetector.IsIdle(IdleThreshold))
+        {
+            if (_last is null) return;
+            _last = null;
+            CurrentApp = "idle";
+            return;
+        }
+
         var current = ActiveWindow.GetActiveWindow();
         if (current is null || current == _last) return;
         _last = current;
         Console.WriteLine($"{current.ProcessName} --- {current.Title}");
-        CurrentApp = $"{current.ProcessName} {current.Title}";
     }
 }

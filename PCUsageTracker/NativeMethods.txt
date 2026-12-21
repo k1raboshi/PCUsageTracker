@@ -4,6 +4,7 @@ GetWindowThreadProcessId
 GetWindowText
 GetWindowTextLength
 GetLastInputInfo
+GetTickCount
 SetWinEventHook
 UnhookWinEvent
 EVENT_SYSTEM_FOREGROUND
