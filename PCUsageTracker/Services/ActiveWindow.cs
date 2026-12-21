@@ -23,7 +23,7 @@ public static class ActiveWindow
             using var process = Process.GetProcessById((int)pid);
             return new ActiveWindowInfo(process.ProcessName, GetTitle(hwnd));
         }
-        catch (ArgumentException) { return null; } 
+        catch (ArgumentException) { return null; }
     }
     private static string GetTitle(HWND hwnd)
     {

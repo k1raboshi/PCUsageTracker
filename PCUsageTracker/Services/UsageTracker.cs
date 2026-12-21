@@ -1,0 +1,86 @@
+using System;
+using System.Linq;
+
+using Microsoft.EntityFrameworkCore;
+
+using PCUsageTracker.Data;
+using PCUsageTracker.Models;
+
+namespace PCUsageTracker.Services;
+
+public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
+{
+    private UsageSpan? _open;
+    public string? CurrentProcess => _open?.ProcessName;
+    private static readonly TimeSpan IdleThreshold = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
+    private DateTime _lastSaveUtc;
+    private DateTime _lastTickUtc;
+    public void Stop()
+    {
+        CloseOpenSpan(DateTime.UtcNow);
+    }
+    public void Update()
+    {
+        var now = DateTime.UtcNow;
+
+        if (_open is not null && now - _lastTickUtc > TimeSpan.FromSeconds(10))
+        {
+            CloseOpenSpan(_lastTickUtc);  // end it when we last saw the PC awake
+        }
+
+        _lastTickUtc = now;
+
+        if (IdleDetector.IsIdle(IdleThreshold))
+        {
+            CloseOpenSpan(now);
+            return;
+        }
+
+        var current = ActiveWindow.GetActiveWindow();
+        if (current is null || current.ProcessName == _open?.ProcessName) return;
+
+        CloseOpenSpan(now);
+        OpenSpan(current, now);
+
+        if (_open is not null && now - _lastSaveUtc >= SaveInterval)
+        {
+            SaveEnd(now);
+        }
+    }
+
+    private void OpenSpan(ActiveWindowInfo window, DateTime now)
+    {
+        _open = new UsageSpan
+        {
+            ProcessName = window.ProcessName,
+            Title = window.Title,
+            StartUtc = now,
+            EndUtc = now,
+        };
+
+        using var db = dbFactory.CreateDbContext();
+        db.UsageSpans.Add(_open);
+        db.SaveChanges();
+    }
+
+    private void CloseOpenSpan(DateTime now)
+    {
+        if (_open is null) return;
+
+        using var db = dbFactory.CreateDbContext();
+        db.UsageSpans
+            .Where(s => s.Id == _open.Id)
+            .ExecuteUpdate(s => s.SetProperty(x => x.EndUtc, now));
+        _open = null;
+    }
+
+    private void SaveEnd(DateTime now)
+    {
+        using var db = dbFactory.CreateDbContext();
+        db.UsageSpans
+          .Where(s => s.Id == _open!.Id)
+          .ExecuteUpdate(s => s.SetProperty(x => x.EndUtc, now));
+        _lastSaveUtc = now;
+    }
+}

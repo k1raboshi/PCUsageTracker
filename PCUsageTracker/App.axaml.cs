@@ -1,6 +1,15 @@
+using System;
+using System.IO;
+
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using PCUsageTracker.Data;
+using PCUsageTracker.Services;
 using PCUsageTracker.ViewModels;
 using PCUsageTracker.Views;
 
@@ -15,11 +24,28 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        var dir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PCUsageTracker");
+        Directory.CreateDirectory(dir);
+
+        var services = new ServiceCollection();
+        services.AddDbContextFactory<AppDbContext>(o =>
+            o.UseSqlite($"Data Source={Path.Combine(dir, "usage.db")}"));
+        services.AddSingleton<UsageTracker>();
+        services.AddTransient<MainWindowViewModel>();
+        var provider = services.BuildServiceProvider();
+
+        using (var db = provider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext())
+            db.Database.EnsureCreated();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var tracker = provider.GetRequiredService<UsageTracker>();
+            desktop.Exit += (_, _) => tracker.Stop();
+
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(),
+                DataContext = provider.GetRequiredService<MainWindowViewModel>(),
             };
         }
 
