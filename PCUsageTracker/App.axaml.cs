@@ -66,6 +66,7 @@ public partial class App : Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var tracker = provider.GetRequiredService<UsageTracker>();
             desktop.Exit += (_, _) => tracker.Stop();
+            tracker.Start();
 
             desktop.MainWindow = new MainWindow
             {

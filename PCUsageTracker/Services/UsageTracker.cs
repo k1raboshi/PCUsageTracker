@@ -10,7 +10,7 @@ using PCUsageTracker.Models;
 
 namespace PCUsageTracker.Services;
 
-public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
+public class UsageTracker
 {
     public event EventHandler? Changed;
     private UsageSpan? _open;
@@ -18,8 +18,14 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
     private static readonly TimeSpan IdleThreshold = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
     private readonly DispatcherTimer _timerUpdate = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private DateTime _lastSaveUtc;
     private DateTime _lastTickUtc;
+    public UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
+    {
+        _dbFactory = dbFactory;
+        _timerUpdate.Tick += (_, _) => Update();
+    }
     public void Stop()
     {
         _timerUpdate.Stop();
@@ -66,7 +72,7 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
             EndUtc = now,
         };
 
-        using var db = dbFactory.CreateDbContext();
+        using var db = _dbFactory.CreateDbContext();
         db.UsageSpans.Add(_open);
         db.SaveChanges();
         Changed?.Invoke(this, EventArgs.Empty);
@@ -81,16 +87,12 @@ public class UsageTracker(IDbContextFactory<AppDbContext> dbFactory)
 
     private void SaveEnd(DateTime now)
     {
-        using var db = dbFactory.CreateDbContext();
+        using var db = _dbFactory.CreateDbContext();
         db.UsageSpans
           .Where(s => s.Id == _open!.Id)
           .ExecuteUpdate(s => s.SetProperty(x => x.EndUtc, now));
         _lastSaveUtc = now;
         Changed?.Invoke(this, EventArgs.Empty);
     }
-    public void Start()
-    {
-        _timerUpdate.Tick += (_, _) => Update();
-        _timerUpdate.Start();
-    }
+    public void Start() => _timerUpdate.Start();
 }

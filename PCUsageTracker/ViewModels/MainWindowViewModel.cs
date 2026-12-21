@@ -16,13 +16,10 @@ public partial class MainWindowViewModel : ViewModelBase
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
-        _tracker.Start();
         _stats = stats;
         RefreshToday();
         _tracker.Changed += (_, _) => RefreshToday();
     }
-
-    private void Update() => _tracker.Update();
 
     private void RefreshToday() => TodayUsages = _stats.GetToday();
 }
