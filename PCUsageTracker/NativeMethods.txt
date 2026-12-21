@@ -1,0 +1,12 @@
+// tracker APIs
+GetForegroundWindow
+GetWindowThreadProcessId
+GetWindowText
+GetWindowTextLength
+GetLastInputInfo
+SetWinEventHook
+UnhookWinEvent
+EVENT_SYSTEM_FOREGROUND
+WINEVENT_OUTOFCONTEXT
+OpenProcess
+QueryFullProcessImageName
