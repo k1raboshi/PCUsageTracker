@@ -19,9 +19,18 @@
   </Design.DataContext>
 
   <DockPanel Margin="8">
-    <TextBlock FontWeight="Bold" TextAlignment="Center" DockPanel.Dock="Top" Text="Today" />
+    <TextBlock FontWeight="Bold" TextAlignment="Center" DockPanel.Dock="Top" Text="{Binding Title}" />
+    <StackPanel DockPanel.Dock="Top">
+      <CalendarDatePicker
+        SelectedDate="{Binding SelectedDay}"
+        PlaceholderText="Select a day"
+        DisplayDateEnd="{Binding Today}" />
+      <ComboBox ItemsSource="{Binding Periods}"
+                SelectedItem="{Binding SelectedPeriod}"
+                Width="140" />
+    </StackPanel>
     <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding TodayUsages}">
+      <ItemsControl ItemsSource="{Binding Usages}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="models:AppUsage">
             <Border Margin="0,0,0,4" Padding="5" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6"
@@ -31,7 +40,7 @@
                            Text="{Binding ProcessName}"
                            FontWeight="SemiBold" />
                 <TextBlock Grid.Column="1"
-                           Text="{Binding Total, StringFormat='{}{0:hh\\:mm\\:ss}'}" />
+                           Text="{Binding TotalText}" />
               </Grid>
             </Border>
           </DataTemplate>

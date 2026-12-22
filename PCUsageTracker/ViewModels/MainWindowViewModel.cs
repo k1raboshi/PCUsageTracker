@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,17 +10,74 @@ namespace PCUsageTracker.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    public IReadOnlyList<Period> Periods { get; } = Enum.GetValues<Period>();
     private readonly UsageTracker _tracker;
     private readonly UsageStats _stats;
     [ObservableProperty]
-    public partial IReadOnlyList<AppUsage> TodayUsages { get; private set; } = [];
+    public partial DateTime Today { get; private set; } = DateTime.Today;
+    [ObservableProperty]
+    public partial IReadOnlyList<AppUsage> Usages { get; private set; } = [];
+    [ObservableProperty]
+    public partial DateTime? SelectedDay { get; set; }
+    [ObservableProperty]
+    public partial Period SelectedPeriod { get; set; } = Period.Day;
+    [ObservableProperty]
+    public partial string Title { get; private set; } = "";
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
         _stats = stats;
-        RefreshToday();
-        _tracker.Changed += (_, _) => RefreshToday();
+        _tracker.Changed += OnTrackerChanged;
+        SelectedDay = Today;
+    }
+    partial void OnSelectedDayChanged(DateTime? value) => Refresh();
+    partial void OnSelectedPeriodChanged(Period value) => Refresh();
+    private void OnTrackerChanged(object? sender, EventArgs e)
+    {
+        var today = DateTime.Today;
+        if (today != Today)
+        {
+            var wasOnToday = SelectedDay == Today;
+            Today = today;
+            if (wasOnToday)
+            {
+                SelectedDay = today;
+                return;
+            }
+        }
+        Refresh();
+    }
+    private void Refresh()
+    {
+        if (SelectedDay is not { } date) return;
+        var day = DateOnly.FromDateTime(date);
+        var (from, toExclusive) = GetRange(day, SelectedPeriod);
+        Title = SelectedPeriod switch
+        {
+            Period.Day => $"{from:ddd, d MMM yyyy}",
+            Period.Week => $"{from:ddd, d MMM} - {toExclusive.AddDays(-1):ddd, d MMM yyyy}",
+            Period.Month => $"{from:MMMM yyyy}",
+            _ => "",
+        };
+        Usages = _stats.GetUsage(from, toExclusive);
     }
 
-    private void RefreshToday() => TodayUsages = _stats.GetToday();
+    private (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
+    {
+        switch (period)
+        {
+            case Period.Day:
+                return (day, day.AddDays(1));
+            case Period.Week:
+                int daysBack = ((int)day.DayOfWeek + 6) % 7;
+                var monday = day.AddDays(-daysBack);
+                return (monday, monday.AddDays(7));
+            case Period.Month:
+                DateOnly firstDayMonth = new DateOnly(day.Year, day.Month, 1);
+                return (firstDayMonth, firstDayMonth.AddMonths(1));
+            default:
+                throw new ArgumentOutOfRangeException(nameof(period), period, null);
+
+        }
+    }
 }

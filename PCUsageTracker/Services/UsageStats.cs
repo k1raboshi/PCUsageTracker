@@ -11,11 +11,11 @@ namespace PCUsageTracker.Services;
 
 public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
 {
-    public List<AppUsage> GetToday()
+    public List<AppUsage> GetUsage(DateOnly from, DateOnly toExclusive)
     {
 
-        var dayStartUtc = DateTime.Today.ToUniversalTime();
-        var dayEndUtc = DateTime.Today.AddDays(1).ToUniversalTime();
+        var dayStartUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+        var dayEndUtc = toExclusive.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
 
         using var dbContext = dbFactory.CreateDbContext();
         var spans = dbContext.UsageSpans
@@ -23,17 +23,17 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
             .AsEnumerable();
 
-        var todayUsages = spans.GroupBy(s => s.ProcessName)
+        var usages = spans.GroupBy(s => s.ProcessName)
             .Select(g => new AppUsage(
                 ProcessName: g.Key,
-                Total: TimeSpan.FromTicks(g.Sum(s => TodayPart(s, dayStartUtc, dayEndUtc).Ticks))
+                Total: TimeSpan.FromTicks(g.Sum(s => UsagePart(s, dayStartUtc, dayEndUtc).Ticks))
             ))
             .OrderByDescending(s => s.Total)
             .ToList();
-        return todayUsages;
+        return usages;
     }
 
-    private static TimeSpan TodayPart(UsageSpan s, DateTime from, DateTime to)
+    private static TimeSpan UsagePart(UsageSpan s, DateTime from, DateTime to)
     {
         var start = s.StartUtc < from ? from : s.StartUtc;
         var end = s.EndUtc > to ? to : s.EndUtc;

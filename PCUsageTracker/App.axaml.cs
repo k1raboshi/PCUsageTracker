@@ -20,7 +20,8 @@ namespace PCUsageTracker;
 
 public partial class App : Application
 {
-    public static bool StartWithWindows
+
+    public bool StartWithWindows
     {
         get => AutoStart.IsEnabled;
         set

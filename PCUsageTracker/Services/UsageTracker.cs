@@ -15,7 +15,7 @@ public class UsageTracker
     public event EventHandler? Changed;
     private UsageSpan? _open;
     public string? CurrentProcess => _open?.ProcessName;
-    private static readonly TimeSpan IdleThreshold = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan IdleThreshold = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
     private readonly DispatcherTimer _timerUpdate = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
