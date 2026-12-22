@@ -20,6 +20,16 @@ namespace PCUsageTracker;
 
 public partial class App : Application
 {
+    public static bool StartWithWindows
+    {
+        get => AutoStart.IsEnabled;
+        set
+        {
+            if (value) AutoStart.Enable();
+            else AutoStart.Disable();
+        }
+    }
+    private MainWindow? _window;
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -28,7 +38,7 @@ public partial class App : Application
     [RelayCommand]
     private void Show()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow is { } win)
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime && _window is { } win)
         {
             win.Show();
             win.WindowState = WindowState.Normal;
@@ -68,10 +78,15 @@ public partial class App : Application
             desktop.Exit += (_, _) => tracker.Stop();
             tracker.Start();
 
-            desktop.MainWindow = new MainWindow
+            _window = new MainWindow
             {
                 DataContext = provider.GetRequiredService<MainWindowViewModel>(),
             };
+
+            if (desktop.Args?.Contains(AutoStart.TrayArg) != true)
+            {
+                desktop.MainWindow = _window;
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
