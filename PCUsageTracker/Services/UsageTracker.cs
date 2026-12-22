@@ -44,7 +44,12 @@ public class UsageTracker
 
         if (IdleDetector.IsIdle(IdleThreshold))
         {
-            CloseOpenSpan(now);
+            if (_open is not null)
+            {
+                var lastInputUtc = now - IdleDetector.GetIdleTime();
+                var end = lastInputUtc < _open.StartUtc ? _open.StartUtc : lastInputUtc;
+                CloseOpenSpan(end);
+            }
             return;
         }
 

@@ -10,9 +10,9 @@ namespace PCUsageTracker.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
-    public IReadOnlyList<Period> Periods { get; } = Enum.GetValues<Period>();
     private readonly UsageTracker _tracker;
     private readonly UsageStats _stats;
+    public IReadOnlyList<Period> Periods { get; } = Enum.GetValues<Period>();
     [ObservableProperty]
     public partial DateTime Today { get; private set; } = DateTime.Today;
     [ObservableProperty]
@@ -62,7 +62,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Usages = _stats.GetUsage(from, toExclusive);
     }
 
-    private (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
+    private static (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
     {
         switch (period)
         {
