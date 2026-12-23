@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 
 using PCUsageTracker.Models;
@@ -34,9 +36,27 @@ public class TimelineBar : Control
 
         foreach (var block in Blocks)
         {
-            double x = block.Start.TimeOfDay / TimeSpan.FromDays(1) * Bounds.Width;      // your part
-            double width = (block.End - block.Start) / TimeSpan.FromDays(1) * Bounds.Width;  // your part
+            double x = block.Start.TimeOfDay / TimeSpan.FromDays(1) * Bounds.Width;
+            double width = (block.End - block.Start) / TimeSpan.FromDays(1) * Bounds.Width;
             context.FillRectangle(AppColors.GetBrush(block.ProcessName, block.IsMain), new Rect(x, 0, width, Bounds.Height));
         }
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (Blocks is not { Count: > 0 } blocks)
+        {
+            ToolTip.SetTip(this, null);
+            return;
+        }
+
+        double x = e.GetPosition(this).X;
+        DateTime dayStart = blocks[0].Start.Date;
+
+        DateTime time = dayStart.AddDays(x / Bounds.Width);
+        TimelineBlock? block = blocks.FirstOrDefault(b => time >= b.Start && time < b.End);
+
+        ToolTip.SetTip(this, block is null ? null : $"{block.ProcessName}, {block.Start:HH:mm} - {block.End:HH:mm}");
     }
 }
