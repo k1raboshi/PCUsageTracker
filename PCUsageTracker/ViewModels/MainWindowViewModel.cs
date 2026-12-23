@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -12,6 +13,7 @@ public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly UsageTracker _tracker;
     private readonly UsageStats _stats;
+    public bool IsDay => SelectedPeriod == Period.Day;
     public IReadOnlyList<Period> Periods { get; } = Enum.GetValues<Period>();
     [ObservableProperty]
     public partial DateTime Today { get; private set; } = DateTime.Today;
@@ -20,9 +22,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     public partial DateTime? SelectedDay { get; set; }
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDay))]
     public partial Period SelectedPeriod { get; set; } = Period.Day;
     [ObservableProperty]
     public partial string Title { get; private set; } = "";
+    [ObservableProperty]
+    public partial List<TimelineBlock> Timeline { get; set; } = [];
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
@@ -60,6 +65,8 @@ public partial class MainWindowViewModel : ViewModelBase
             _ => "",
         };
         Usages = _stats.GetUsage(from, toExclusive);
+        var mainApps = Usages.Where(u => u.IsMain).Select(u => u.ProcessName).ToHashSet();
+        Timeline = IsDay ? _stats.GetTimeline(day, mainApps) : [];
     }
 
     private static (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
