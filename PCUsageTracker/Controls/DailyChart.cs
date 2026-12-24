@@ -46,7 +46,7 @@ public class DailyChart : Control
 
             foreach (var segment in days[i].Segments)
             {
-                double height = (double)segment.Total.Ticks / max * chartHeight;
+                double height = max == 0 ? 0 : (double)segment.Total.Ticks / max * chartHeight;
                 y -= height;
                 context.FillRectangle(AppColors.GetBrush(segment.ColorIndex), new Rect(x, y, barWidth, height));
             }
