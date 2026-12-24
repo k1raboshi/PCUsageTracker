@@ -38,7 +38,7 @@ public class TimelineBar : Control
         {
             double x = block.Start.TimeOfDay / TimeSpan.FromDays(1) * Bounds.Width;
             double width = (block.End - block.Start) / TimeSpan.FromDays(1) * Bounds.Width;
-            context.FillRectangle(AppColors.GetBrush(block.ProcessName, block.IsMain), new Rect(x, 0, width, Bounds.Height));
+            context.FillRectangle(AppColors.GetBrush(block.ColorIndex), new Rect(x, 0, width, Bounds.Height));
         }
     }
 

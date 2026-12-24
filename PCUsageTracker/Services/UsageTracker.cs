@@ -14,7 +14,7 @@ public class UsageTracker
 {
     public event EventHandler? Changed;
     private UsageSpan? _open;
-    public string? CurrentProcess => _open?.ProcessName;
+    public string? CurrentProcess => _open?.App.ProcessName;
     private static readonly TimeSpan IdleThreshold = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
     private readonly DispatcherTimer _timerUpdate = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -56,7 +56,7 @@ public class UsageTracker
         var current = ActiveWindow.GetActiveWindow();
         if (current is null) return;
 
-        if (current.ProcessName == _open?.ProcessName)
+        if (current.ProcessName == _open?.App.ProcessName)
         {
             if (now - _lastSaveUtc >= SaveInterval) SaveEnd(now);
             return;
@@ -69,15 +69,16 @@ public class UsageTracker
 
     private void OpenSpan(ActiveWindowInfo window, DateTime now)
     {
+        using var db = _dbFactory.CreateDbContext();
+        var app = db.Apps.FirstOrDefault(x => x.ProcessName == window.ProcessName);
         _open = new UsageSpan
         {
-            ProcessName = window.ProcessName,
+            App = app ?? new TrackedApp{ProcessName = window.ProcessName },
             Title = window.Title,
             StartUtc = now,
             EndUtc = now,
         };
 
-        using var db = _dbFactory.CreateDbContext();
         db.UsageSpans.Add(_open);
         db.SaveChanges();
         Changed?.Invoke(this, EventArgs.Empty);

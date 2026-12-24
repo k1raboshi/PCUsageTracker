@@ -12,6 +12,7 @@ namespace PCUsageTracker.Services;
 public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
 {
     private const double MainAppShare = 0.05;
+    private static readonly TimeSpan MinMainAppTime = TimeSpan.FromMinutes(5);
     public List<AppUsage> GetUsage(DateOnly from, DateOnly toExclusive)
     {
 
@@ -21,12 +22,14 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         using var dbContext = dbFactory.CreateDbContext();
         var spans = dbContext.UsageSpans
             .AsNoTracking()
+            .Include(s => s.App)
             .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
             .AsEnumerable();
 
-        var usages = spans.GroupBy(s => s.ProcessName)
+        var usages = spans.GroupBy(s => s.App.ProcessName)
             .Select(g => new AppUsage(
                 ProcessName: g.Key,
+                ColorIndex: g.First().App.ColorIndex,
                 Total: TimeSpan.FromTicks(g.Sum(s => UsagePart(s, dayStartUtc, dayEndUtc).Ticks))
             ))
             .OrderByDescending(s => s.Total)
@@ -40,12 +43,21 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
                 if (maxUsage > 0)
                 {
                     var share = (double)x.Total.Ticks / maxUsage;
-                    return x with { Share = share, IsMain = x.Total.Ticks > totalUsage * MainAppShare };
+                    return x with { Share = share, IsMain = x.Total.Ticks > totalUsage * MainAppShare && x.Total > MinMainAppTime };
                 }
 
                 return x;
             })
             .ToList();
+
+        var needColor = summaries
+            .Where(u => u.IsMain && u.ColorIndex is null)
+            .Select(u => u.ProcessName)
+            .ToList();
+
+        if (needColor.Count > 0)
+            AssignColors(dbContext, needColor);
+
         return summaries;
     }
 
@@ -57,6 +69,7 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         using var dbContext = dbFactory.CreateDbContext();
         var spans = dbContext.UsageSpans
             .AsNoTracking()
+            .Include(s => s.App)
             .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
             .OrderBy(s => s.StartUtc)
             .AsEnumerable()
@@ -64,13 +77,12 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             {
                 var (start, end) = Clip(s, dayStartUtc, dayEndUtc);
                 return new TimelineBlock(
-                    ProcessName: s.ProcessName,
+                    ProcessName: s.App.ProcessName,
                     Start: start.ToLocalTime(),
                     End: end.ToLocalTime(),
-                    IsMain: mainApps.Contains(s.ProcessName)
+                    ColorIndex: mainApps.Contains(s.App.ProcessName) ? s.App.ColorIndex : null
                 );
-            }
-            )
+            })
             .ToList();
 
         return spans;
@@ -87,5 +99,15 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
     {
         var (start, end) = Clip(s, from, to);
         return end - start;
+    }
+
+    private static void AssignColors(AppDbContext db, List<string> names)
+    {
+        int next = (db.Apps.Max(a => a.ColorIndex) ?? -1) + 1;
+
+        foreach (var app in db.Apps.Where(a => names.Contains(a.ProcessName)).ToList())
+            app.ColorIndex = next++;
+
+        db.SaveChanges();
     }
 }

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 
@@ -9,22 +7,14 @@ namespace PCUsageTracker.Controls;
 
 public static class AppColors
 {
-    private static readonly Dictionary<string, IBrush> _brushes = new();
 
-    public static IBrush GetBrush(string processName, bool isMain)
+    public static IBrush GetBrush(int? colorIndex)
     {
-        if (!isMain)
-            return Brushes.DarkGray;
-
-        if (_brushes.TryGetValue(processName, out var existing))
-            return existing;
-
-        double hue = _brushes.Count * 137.5 % 360;
-        var brush = new SolidColorBrush(new HsvColor(1, hue, 0.65, 0.95).ToRgb());
-        _brushes[processName] = brush;
-        return brush;
+        if (colorIndex is not { } index) return Brushes.DarkGray;
+        double hue = index * 137.5 % 360;
+        return new SolidColorBrush(new HsvColor(1, hue, 0.65, 0.95).ToRgb());
     }
 
     public static readonly IValueConverter UsageToBrush =
-        new FuncValueConverter<AppUsage, IBrush>(usage => usage is null ? Brushes.DarkGray : GetBrush(usage.ProcessName, usage.IsMain));
+        new FuncValueConverter<AppUsage, IBrush>(usage => GetBrush(usage is { IsMain: true } ? usage.ColorIndex : null));
 }

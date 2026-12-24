@@ -71,7 +71,9 @@ public partial class App : Application
         var provider = services.BuildServiceProvider();
 
         using (var db = provider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext())
-            db.Database.EnsureCreated();
+        {
+            db.Database.Migrate();
+        }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
