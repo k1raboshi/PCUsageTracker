@@ -49,6 +49,7 @@ public class UsageTracker
                 var lastInputUtc = now - IdleDetector.GetIdleTime();
                 var end = lastInputUtc < _open.StartUtc ? _open.StartUtc : lastInputUtc;
                 CloseOpenSpan(end);
+                Changed?.Invoke(this, EventArgs.Empty);
             }
             return;
         }
@@ -58,7 +59,12 @@ public class UsageTracker
 
         if (current.ProcessName == _open?.App.ProcessName)
         {
-            if (now - _lastSaveUtc >= SaveInterval) SaveEnd(now);
+            if (now - _lastSaveUtc >= SaveInterval)
+            {
+                SaveEnd(now);
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+
             return;
         }
 
@@ -73,7 +79,7 @@ public class UsageTracker
         var app = db.Apps.FirstOrDefault(x => x.ProcessName == window.ProcessName);
         _open = new UsageSpan
         {
-            App = app ?? new TrackedApp{ProcessName = window.ProcessName },
+            App = app ?? new TrackedApp { ProcessName = window.ProcessName },
             Title = window.Title,
             StartUtc = now,
             EndUtc = now,
@@ -98,7 +104,6 @@ public class UsageTracker
           .Where(s => s.Id == _open!.Id)
           .ExecuteUpdate(s => s.SetProperty(x => x.EndUtc, now));
         _lastSaveUtc = now;
-        Changed?.Invoke(this, EventArgs.Empty);
     }
     public void Start() => _timerUpdate.Start();
 }

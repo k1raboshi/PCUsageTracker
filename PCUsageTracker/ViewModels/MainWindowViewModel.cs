@@ -42,6 +42,7 @@ public partial class MainWindowViewModel : ViewModelBase
     partial void OnSelectedDayChanged(DateTime? value) => Refresh();
     partial void OnSelectedPeriodChanged(Period value) => Refresh();
     partial void OnIsVisibleChanged(bool value) => Refresh();
+
     private void OnTrackerChanged(object? sender, EventArgs e)
     {
         var today = DateTime.Today;

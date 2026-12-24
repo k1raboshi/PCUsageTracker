@@ -25,7 +25,10 @@ public partial class MainWindow : Window
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == IsVisibleProperty && DataContext is MainWindowViewModel vm)
-            vm.IsVisible = change.GetNewValue<bool>();
+        if ((change.Property == IsVisibleProperty || change.Property == WindowStateProperty)
+            && DataContext is MainWindowViewModel vm)
+        {
+            vm.IsVisible = IsVisible && WindowState != WindowState.Minimized;
+        }
     }
 }
