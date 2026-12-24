@@ -28,6 +28,8 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial string Title { get; private set; } = "";
     [ObservableProperty]
     public partial List<TimelineBlock> Timeline { get; set; } = [];
+    [ObservableProperty]
+    public partial List<DayUsage> DailyUsage { get; set; } = [];
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
@@ -67,6 +69,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Usages = _stats.GetUsage(from, toExclusive);
         var mainApps = Usages.Where(u => u.IsMain).Select(u => u.ProcessName).ToHashSet();
         Timeline = IsDay ? _stats.GetTimeline(day, mainApps) : [];
+        DailyUsage = IsDay ? [] : _stats.GetDailyUsage(from, toExclusive, mainApps);
     }
 
     private static (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)

@@ -16,22 +16,18 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
     public List<AppUsage> GetUsage(DateOnly from, DateOnly toExclusive)
     {
 
-        var dayStartUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
-        var dayEndUtc = toExclusive.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+        var dayStartUtc = ToUtc(from);
+        var dayEndUtc = ToUtc(toExclusive);
 
         using var dbContext = dbFactory.CreateDbContext();
-        var spans = dbContext.UsageSpans
-            .AsNoTracking()
-            .Include(s => s.App)
-            .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
+        var spans = SpansBetween(dbContext, dayStartUtc, dayEndUtc)
             .AsEnumerable();
 
         var usages = spans.GroupBy(s => s.App.ProcessName)
             .Select(g => new AppUsage(
                 ProcessName: g.Key,
                 ColorIndex: g.First().App.ColorIndex,
-                Total: TimeSpan.FromTicks(g.Sum(s => UsagePart(s, dayStartUtc, dayEndUtc).Ticks))
-            ))
+                Total: SumUsage(g, dayStartUtc, dayEndUtc)))
             .OrderByDescending(s => s.Total)
             .ToList();
 
@@ -63,14 +59,11 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
 
     public List<TimelineBlock> GetTimeline(DateOnly day, HashSet<string> mainApps)
     {
-        var dayStartUtc = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
-        var dayEndUtc = day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+        var dayStartUtc = ToUtc(day);
+        var dayEndUtc = ToUtc(day.AddDays(1));
 
         using var dbContext = dbFactory.CreateDbContext();
-        var spans = dbContext.UsageSpans
-            .AsNoTracking()
-            .Include(s => s.App)
-            .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
+        var spans = SpansBetween(dbContext, dayStartUtc, dayEndUtc)
             .OrderBy(s => s.StartUtc)
             .AsEnumerable()
             .Select(s =>
@@ -86,6 +79,35 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             .ToList();
 
         return spans;
+    }
+
+    public List<DayUsage> GetDailyUsage(DateOnly from, DateOnly toExclusive, IReadOnlySet<string> mainApps)
+    {
+        var periodStartUtc = ToUtc(from);
+        var periodEndUtc = ToUtc(toExclusive);
+
+        using var dbContext = dbFactory.CreateDbContext();
+        var spans = SpansBetween(dbContext, periodStartUtc, periodEndUtc)
+            .ToList();
+
+        var result = new List<DayUsage>();
+        for (var day = from; day < toExclusive; day = day.AddDays(1))
+        {
+            var dayStartUtc = ToUtc(day);
+            var dayEndUtc = ToUtc(day.AddDays(1));
+            var segments = spans
+                .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
+                .GroupBy(s => mainApps.Contains(s.App.ProcessName) ? s.App.ProcessName : DaySegment.Other)
+                .Select(g => new DaySegment(
+                    Name: g.Key,
+                    ColorIndex: mainApps.Contains(g.Key) ? g.First().App.ColorIndex : null,
+                    Total: SumUsage(g, dayStartUtc, dayEndUtc)))
+                .OrderByDescending(s => s.Name == DaySegment.Other)
+                .ThenBy(s => s.Total)
+                .ToList();
+            result.Add(new DayUsage(day, segments));
+        }
+        return result;
     }
 
     private static (DateTime Start, DateTime End) Clip(UsageSpan s, DateTime from, DateTime to)
@@ -110,4 +132,10 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
 
         db.SaveChanges();
     }
+
+    private static DateTime ToUtc(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+    private static IQueryable<UsageSpan> SpansBetween(AppDbContext db, DateTime fromUtc, DateTime toUtc) =>
+        db.UsageSpans.AsNoTracking().Include(s => s.App).Where(s => s.EndUtc > fromUtc && s.StartUtc < toUtc);
+    private static TimeSpan SumUsage(IEnumerable<UsageSpan> spans, DateTime fromUtc, DateTime toUtc) =>
+        TimeSpan.FromTicks(spans.Sum(s => UsagePart(s, fromUtc, toUtc).Ticks));
 }

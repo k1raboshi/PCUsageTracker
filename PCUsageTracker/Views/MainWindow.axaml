@@ -41,7 +41,8 @@
       </Grid>
       <controls:TimelineBar Height="24" Blocks="{Binding Timeline}" />
     </StackPanel>
-
+    <controls:DailyChart DockPanel.Dock="Top" Height="140" Margin="0 0 0 8"
+                         IsVisible="{Binding !IsDay}" Days="{Binding DailyUsage}" />  
     <ScrollViewer>
       <ItemsControl ItemsSource="{Binding Usages}">
         <ItemsControl.ItemTemplate>
