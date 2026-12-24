@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+
+using PCUsageTracker.ViewModels;
 namespace PCUsageTracker.Views;
 
 public partial class MainWindow : Window
@@ -16,5 +19,13 @@ public partial class MainWindow : Window
             Hide();
         }
         base.OnClosing(e);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == IsVisibleProperty && DataContext is MainWindowViewModel vm)
+            vm.IsVisible = change.GetNewValue<bool>();
     }
 }

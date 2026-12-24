@@ -22,6 +22,10 @@ public class DailyChart : Control
         set => SetValue(DaysProperty, value);
     }
 
+    public DailyChart()
+    {
+        RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
+    }
     static DailyChart() => AffectsRender<DailyChart>(DaysProperty);
 
     public override void Render(DrawingContext context)
@@ -30,7 +34,6 @@ public class DailyChart : Control
         if (Days is not { Count: > 0 } days) return;
 
         long max = days.Max(d => d.Segments.Sum(s => s.Total.Ticks));
-        if (max == 0) return;
         const double labelHeight = 18;
         double chartHeight = Bounds.Height - labelHeight;
         double slot = Bounds.Width / days.Count;
@@ -45,7 +48,7 @@ public class DailyChart : Control
             {
                 double height = (double)segment.Total.Ticks / max * chartHeight;
                 y -= height;
-                context.FillRectangle(AppColors.GetBrush(segment.ColorIndex), new Rect(x, y, barWidth, height));                                                                                            // your part: move y, then draw the rectangle
+                context.FillRectangle(AppColors.GetBrush(segment.ColorIndex), new Rect(x, y, barWidth, height));
             }
 
             int dayNumber = days[i].Day.Day;

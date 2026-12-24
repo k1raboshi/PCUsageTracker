@@ -27,9 +27,11 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Title { get; private set; } = "";
     [ObservableProperty]
-    public partial List<TimelineBlock> Timeline { get; set; } = [];
+    public partial List<TimelineBlock> Timeline { get; private set; } = [];
     [ObservableProperty]
-    public partial List<DayUsage> DailyUsage { get; set; } = [];
+    public partial List<DayUsage> DailyUsage { get; private set; } = [];
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; }
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
@@ -39,6 +41,7 @@ public partial class MainWindowViewModel : ViewModelBase
     }
     partial void OnSelectedDayChanged(DateTime? value) => Refresh();
     partial void OnSelectedPeriodChanged(Period value) => Refresh();
+    partial void OnIsVisibleChanged(bool value) => Refresh();
     private void OnTrackerChanged(object? sender, EventArgs e)
     {
         var today = DateTime.Today;
@@ -56,6 +59,7 @@ public partial class MainWindowViewModel : ViewModelBase
     }
     private void Refresh()
     {
+        if (!IsVisible) return;
         if (SelectedDay is not { } date) return;
         var day = DateOnly.FromDateTime(date);
         var (from, toExclusive) = GetRange(day, SelectedPeriod);
