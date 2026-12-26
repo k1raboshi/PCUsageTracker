@@ -19,6 +19,4 @@ public static class IdleDetector
         uint idleMs = unchecked(PInvoke.GetTickCount() - info.dwTime);
         return TimeSpan.FromMilliseconds(idleMs);
     }
-
-    public static bool IsIdle(TimeSpan threshold) => GetIdleTime() >= threshold;
 }
