@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using PCUsageTracker.Models;
 using PCUsageTracker.Services;
@@ -32,6 +33,8 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial List<DayUsage> DailyUsage { get; private set; } = [];
     [ObservableProperty]
     public partial bool IsVisible { get; set; }
+    [ObservableProperty]
+    public partial List<string> HiddenApps { get; private set; } = [];
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
@@ -75,6 +78,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var mainApps = Usages.Where(u => u.IsMain).Select(u => u.ProcessName).ToHashSet();
         Timeline = IsDay ? _stats.GetTimeline(day, mainApps) : [];
         DailyUsage = IsDay ? [] : _stats.GetDailyUsage(from, toExclusive, mainApps);
+        HiddenApps = _stats.GetHiddenApps();
     }
 
     private static (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
@@ -94,5 +98,19 @@ public partial class MainWindowViewModel : ViewModelBase
                 throw new ArgumentOutOfRangeException(nameof(period), period, null);
 
         }
+    }
+
+    [RelayCommand]
+    private void Hide(AppUsage app)
+    {
+        _stats.SetHidden(app.ProcessName, true);
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void Unhide(string processName)
+    {
+        _stats.SetHidden(processName, false);
+        Refresh();
     }
 }

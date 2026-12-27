@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+  <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PCUsageTracker.ViewModels"
         xmlns:models="using:PCUsageTracker.Models"
@@ -8,6 +8,7 @@
         mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
         x:Class="PCUsageTracker.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
+        x:Name="Root"
         Icon="/Assets/avalonia-logo.ico"
         Title="PCUsageTracker"
         Width="400"
@@ -42,34 +43,62 @@
       <controls:TimelineBar Height="24" Blocks="{Binding Timeline}" />
     </StackPanel>
     <controls:DailyChart DockPanel.Dock="Top" Height="140" Margin="0 0 0 8"
-                         IsVisible="{Binding !IsDay}" Days="{Binding DailyUsage}" />  
+                         IsVisible="{Binding !IsDay}" Days="{Binding DailyUsage}" />
     <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding Usages}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="models:AppUsage">
-            <Border Margin="0,0,0,4" Padding="5" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6"
-                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-              <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding ProcessName}"
-                           FontWeight="SemiBold" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding TotalText}" />
-                <ProgressBar Grid.Row="1"
-                             Grid.ColumnSpan="2"
-                             Margin="0 2 2 0"
-                             Minimum="0"
-                             Maximum="1"
-                             Value="{Binding Share}"
-                             Foreground="{Binding Converter={x:Static controls:AppColors.UsageToBrush}}"
-                             Background="#E5E7EB"
-                             Height="6"
-                             CornerRadius="3" />
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+      <StackPanel>
+        <ItemsControl ItemsSource="{Binding Usages}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:AppUsage">
+              <Border Margin="0,0,0,4" Padding="5" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6"
+                      Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <Border.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Hide"
+                              Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).HideCommand}"
+                              CommandParameter="{Binding}" />
+                  </ContextMenu>
+                </Border.ContextMenu>
+                <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding ProcessName}"
+                             FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding TotalText}" />
+                  <ProgressBar Grid.Row="1"
+                               Grid.ColumnSpan="2"
+                               Margin="0 2 2 0"
+                               Minimum="0"
+                               Maximum="1"
+                               Value="{Binding Share}"
+                               Foreground="{Binding Converter={x:Static controls:AppColors.UsageToBrush}}"
+                               Background="#E5E7EB"
+                               Height="6"
+                               CornerRadius="3" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Expander DockPanel.Dock="Top" Margin="0 8 0 0"
+                  HorizontalAlignment="Stretch" ExpandDirection="Down"
+                  Header="{Binding HiddenApps.Count, StringFormat='Hidden apps ({0})'}"
+                  IsVisible="{Binding HiddenApps.Count}">
+          <ScrollViewer MaxHeight="120">
+            <ItemsControl ItemsSource="{Binding HiddenApps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Grid ColumnDefinitions="*, Auto" Margin="0 0 0 4">
+                    <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="Unhide"
+                            Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).UnhideCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Expander>
+      </StackPanel>
     </ScrollViewer>
   </DockPanel>
 </Window>

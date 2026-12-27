@@ -110,6 +110,20 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         return result;
     }
 
+    public void SetHidden(string processName, bool isHidden)
+    {
+        using var db = dbFactory.CreateDbContext();
+        db.Apps
+            .Where(a => a.ProcessName == processName)
+            .ExecuteUpdate(a => a.SetProperty(x => x.IsHidden, isHidden));
+    }
+
+    public List<string> GetHiddenApps()
+    {
+        using var dbContext = dbFactory.CreateDbContext();
+        return dbContext.Apps.AsNoTracking().Where(a => a.IsHidden).Select(a => a.ProcessName).ToList();
+    }
+
     private static (DateTime Start, DateTime End) Clip(UsageSpan s, DateTime from, DateTime to)
     {
         var start = s.StartUtc < from ? from : s.StartUtc;
@@ -135,7 +149,7 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
 
     private static DateTime ToUtc(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
     private static IQueryable<UsageSpan> SpansBetween(AppDbContext db, DateTime fromUtc, DateTime toUtc) =>
-        db.UsageSpans.AsNoTracking().Include(s => s.App).Where(s => s.EndUtc > fromUtc && s.StartUtc < toUtc);
+        db.UsageSpans.AsNoTracking().Include(s => s.App).Where(s => s.EndUtc > fromUtc && s.StartUtc < toUtc && !s.App.IsHidden);
     private static TimeSpan SumUsage(IEnumerable<UsageSpan> spans, DateTime fromUtc, DateTime toUtc) =>
         TimeSpan.FromTicks(spans.Sum(s => UsagePart(s, fromUtc, toUtc).Ticks));
 }
