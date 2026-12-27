@@ -79,11 +79,11 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Expander DockPanel.Dock="Top" Margin="0 8 0 0"
+        <Expander Margin="0 8 0 0"
                   HorizontalAlignment="Stretch" ExpandDirection="Down"
                   Header="{Binding HiddenApps.Count, StringFormat='Hidden apps ({0})'}"
                   IsVisible="{Binding HiddenApps.Count}">
-          <ScrollViewer MaxHeight="120">
+          <ScrollViewer>
             <ItemsControl ItemsSource="{Binding HiddenApps}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">

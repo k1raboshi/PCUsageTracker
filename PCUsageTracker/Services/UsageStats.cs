@@ -121,7 +121,12 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
     public List<string> GetHiddenApps()
     {
         using var dbContext = dbFactory.CreateDbContext();
-        return dbContext.Apps.AsNoTracking().Where(a => a.IsHidden).Select(a => a.ProcessName).ToList();
+        return dbContext.Apps
+            .AsNoTracking()
+            .Where(a => a.IsHidden)
+            .OrderBy(a => a.ProcessName)
+            .Select(a => a.ProcessName)
+            .ToList();
     }
 
     private static (DateTime Start, DateTime End) Clip(UsageSpan s, DateTime from, DateTime to)

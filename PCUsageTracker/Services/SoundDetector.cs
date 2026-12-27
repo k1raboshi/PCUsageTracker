@@ -10,15 +10,13 @@ namespace PCUsageTracker.Services;
 
 public static class SoundDetector
 {
-    public static HashSet<string> GetPlayingApps() => GetApps(DataFlow.Render);
-    public static HashSet<string> GetRecordingApps() => GetApps(DataFlow.Capture);
-    private static HashSet<string> GetApps(DataFlow flow)
+    public static HashSet<string> GetPlayingApps()
     {
         var apps = new HashSet<string>();
         try
         {
             using var enumerator = new MMDeviceEnumerator();
-            using var devices = enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active);
+            using var devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
 
             foreach (var device in devices)
             {
@@ -31,7 +29,7 @@ public static class SoundDetector
 
                         if (session.IsSystemSoundsSession) continue;
                         if (session.State != AudioSessionState.AudioSessionStateActive) continue;
-                        if (flow is DataFlow.Render && session.AudioMeterInformation.MasterPeakValue <= 0) continue;
+                        if (session.AudioMeterInformation.MasterPeakValue <= 0) continue;
 
                         if (GetProcessName(session.GetProcessID) is { } name && name != "audiodg")
                             apps.Add(name);
