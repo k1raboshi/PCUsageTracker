@@ -13,7 +13,7 @@ sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        using var mutex = new Mutex(true, "PCUsageTracker", out var createdNew);
+        using var mutex = new Mutex(true, AppInfo.Name, out var createdNew);
         if (!createdNew) return;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

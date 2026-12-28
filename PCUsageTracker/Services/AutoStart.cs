@@ -8,7 +8,7 @@ public static class AutoStart
 {
     public const string TrayArg = "--tray";
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string AppName = "PCUsageTracker";
+    private const string AppName = AppInfo.Name;
     public static bool IsEnabled
     {
         get

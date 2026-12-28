@@ -59,7 +59,7 @@ public partial class App : Application
     {
         var dir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PCUsageTracker");
+            AppInfo.Name);
         Directory.CreateDirectory(dir);
 
         var services = new ServiceCollection();
