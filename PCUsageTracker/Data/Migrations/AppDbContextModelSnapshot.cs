@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226213813_AddIsHidden";
+    public override string LastMigrationId => "20261227104749_AddExePathAndDisplayName";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,8 +28,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("Category")
+                    .HasColumnType("TEXT");
+
                 b.Property<int?>("ColorIndex")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("DisplayName")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExePath")
+                    .HasColumnType("TEXT");
 
                 b.Property<bool>("IsHidden")
                     .HasColumnType("INTEGER");

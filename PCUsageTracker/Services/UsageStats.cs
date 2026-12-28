@@ -26,7 +26,9 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         var usages = spans.GroupBy(s => s.App.ProcessName)
             .Select(g => new AppUsage(
                 ProcessName: g.Key,
+                DisplayName: g.First().App.DisplayName ?? g.Key,
                 ColorIndex: g.First().App.ColorIndex,
+                Category: CategoryOf(g.First().App),
                 Total: SumUsage(g, dayStartUtc, dayEndUtc)))
             .OrderByDescending(s => s.Total)
             .ToList();
@@ -117,6 +119,13 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             .Where(a => a.ProcessName == processName)
             .ExecuteUpdate(a => a.SetProperty(x => x.IsHidden, isHidden));
     }
+    public void SetCategory(string processName, AppCategory? category)
+    {
+        using var db = dbFactory.CreateDbContext();
+        db.Apps
+            .Where(a => a.ProcessName == processName)
+            .ExecuteUpdate(a => a.SetProperty(x => x.Category, category));
+    }
 
     public List<string> GetHiddenApps()
     {
@@ -157,4 +166,6 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         db.UsageSpans.AsNoTracking().Include(s => s.App).Where(s => s.EndUtc > fromUtc && s.StartUtc < toUtc && !s.App.IsHidden);
     private static TimeSpan SumUsage(IEnumerable<UsageSpan> spans, DateTime fromUtc, DateTime toUtc) =>
         TimeSpan.FromTicks(spans.Sum(s => UsagePart(s, fromUtc, toUtc).Ticks));
+
+    private static AppCategory? CategoryOf(TrackedApp app) => app.Category ?? KnownApps.Guess(app.ProcessName, app.ExePath);
 }

@@ -84,10 +84,17 @@ public class UsageTracker
     private void OpenSpan(ActiveWindowInfo window, DateTime now)
     {
         using var db = _dbFactory.CreateDbContext();
-        var app = db.Apps.FirstOrDefault(x => x.ProcessName == window.ProcessName);
+        var app = db.Apps.FirstOrDefault(x => x.ProcessName == window.ProcessName)
+          ?? new TrackedApp { ProcessName = window.ProcessName };
+        var path = ActiveWindow.GetExePath(window.ProcessId);
+        if (path is not null && (path != app.ExePath || app.DisplayName is null))
+        {
+            app.ExePath = path;
+            app.DisplayName = ActiveWindow.GetDisplayName(path);
+        }
         _open = new UsageSpan
         {
-            App = app ?? new TrackedApp { ProcessName = window.ProcessName },
+            App = app,
             Title = window.Title,
             StartUtc = now,
             EndUtc = now,

@@ -35,6 +35,8 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial bool IsVisible { get; set; }
     [ObservableProperty]
     public partial List<string> HiddenApps { get; private set; } = [];
+    [ObservableProperty]
+    public partial List<CategoryUsage> Categories { get; private set; } = [];
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;
@@ -75,6 +77,14 @@ public partial class MainWindowViewModel : ViewModelBase
             _ => "",
         };
         Usages = _stats.GetUsage(from, toExclusive);
+        Categories = Usages
+            .GroupBy(u => u.Category)
+            .Select(g => new CategoryUsage(
+                Category: g.Key,
+                Total: TimeSpan.FromTicks(g.Sum(u => u.Total.Ticks))))
+            .Where(c => c.Total >= TimeSpan.FromMinutes(1))
+            .OrderByDescending(c => c.Total)
+            .ToList();
         var mainApps = Usages.Where(u => u.IsMain).Select(u => u.ProcessName).ToHashSet();
         Timeline = IsDay ? _stats.GetTimeline(day, mainApps) : [];
         DailyUsage = IsDay ? [] : _stats.GetDailyUsage(from, toExclusive, mainApps);
@@ -111,6 +121,13 @@ public partial class MainWindowViewModel : ViewModelBase
     private void Unhide(string processName)
     {
         _stats.SetHidden(processName, false);
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void SetCategory(CategoryChoice choice)
+    {
+        _stats.SetCategory(choice.ProcessName, choice.Category);
         Refresh();
     }
 }

@@ -44,6 +44,23 @@
     </StackPanel>
     <controls:DailyChart DockPanel.Dock="Top" Height="140" Margin="0 0 0 8"
                          IsVisible="{Binding !IsDay}" Days="{Binding DailyUsage}" />
+
+    <ItemsControl DockPanel.Dock="Top" Margin="0 0 0 8" ItemsSource="{Binding Categories}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel ItemSpacing="12" LineSpacing="4" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="models:CategoryUsage">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Name}" Opacity="0.6" />
+            <TextBlock Text="{Binding TotalText}" FontWeight="SemiBold" />
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
     <ScrollViewer>
       <StackPanel>
         <ItemsControl ItemsSource="{Binding Usages}">
@@ -56,12 +73,24 @@
                     <MenuItem Header="Hide"
                               Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).HideCommand}"
                               CommandParameter="{Binding}" />
+                    <MenuItem Header="Category" ItemsSource="{Binding CategoryChoices}">
+                      <MenuItem.ItemContainerTheme>
+                        <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}"
+                                      x:DataType="models:CategoryChoice">
+                          <Setter Property="Header" Value="{Binding Text}" />
+                          <Setter Property="Command"
+                                  Value="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetCategoryCommand}" />
+                          <Setter Property="CommandParameter" Value="{Binding}" />
+                        </ControlTheme>
+                      </MenuItem.ItemContainerTheme>
+                    </MenuItem>
                   </ContextMenu>
                 </Border.ContextMenu>
                 <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto">
-                  <TextBlock Grid.Column="0"
-                             Text="{Binding ProcessName}"
-                             FontWeight="SemiBold" />
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding CategoryText}" Opacity="0.6" />
+                  </StackPanel>
                   <TextBlock Grid.Column="1"
                              Text="{Binding TotalText}" />
                   <ProgressBar Grid.Row="1"

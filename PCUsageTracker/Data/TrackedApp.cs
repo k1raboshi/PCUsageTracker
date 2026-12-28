@@ -6,4 +6,7 @@ public class TrackedApp
     public required string ProcessName { get; set; }
     public int? ColorIndex { get; set; }
     public bool IsHidden { get; set; }
+    public AppCategory? Category { get; set; }
+    public string? ExePath { get; set; }
+    public string? DisplayName { get; set; }
 }

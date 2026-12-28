@@ -8,5 +8,7 @@ public class TrackedAppConfiguration : IEntityTypeConfiguration<TrackedApp>
     public void Configure(EntityTypeBuilder<TrackedApp> builder)
     {
         builder.HasIndex(a => a.ProcessName).IsUnique();
+
+        builder.Property(a => a.Category).HasConversion<string>();
     }
 }
