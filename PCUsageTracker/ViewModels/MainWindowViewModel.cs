@@ -34,7 +34,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsVisible { get; set; }
     [ObservableProperty]
-    public partial List<string> HiddenApps { get; private set; } = [];
+    public partial List<HiddenApp> HiddenApps { get; private set; } = [];
     [ObservableProperty]
     public partial List<CategoryUsage> Categories { get; private set; } = [];
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)

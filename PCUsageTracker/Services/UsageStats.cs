@@ -127,14 +127,14 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             .ExecuteUpdate(a => a.SetProperty(x => x.Category, category));
     }
 
-    public List<string> GetHiddenApps()
+    public List<HiddenApp> GetHiddenApps()
     {
         using var dbContext = dbFactory.CreateDbContext();
         return dbContext.Apps
             .AsNoTracking()
             .Where(a => a.IsHidden)
             .OrderBy(a => a.ProcessName)
-            .Select(a => a.ProcessName)
+            .Select(a => new HiddenApp(a.ProcessName, a.DisplayName ?? a.ProcessName))
             .ToList();
     }
 

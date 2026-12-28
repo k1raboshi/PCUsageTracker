@@ -115,12 +115,12 @@
           <ScrollViewer>
             <ItemsControl ItemsSource="{Binding HiddenApps}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
+                <DataTemplate x:DataType="models:HiddenApp">
                   <Grid ColumnDefinitions="*, Auto" Margin="0 0 0 4">
-                    <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Content="Unhide"
                             Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).UnhideCommand}"
-                            CommandParameter="{Binding}" />
+                            CommandParameter="{Binding ProcessName}" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
