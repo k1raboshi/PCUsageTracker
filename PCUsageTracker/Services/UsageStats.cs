@@ -72,7 +72,7 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             {
                 var (start, end) = Clip(s, dayStartUtc, dayEndUtc);
                 return new TimelineBlock(
-                    ProcessName: s.App.ProcessName,
+                    DisplayName: NameOf(s.App),
                     Start: start.ToLocalTime(),
                     End: end.ToLocalTime(),
                     ColorIndex: mainApps.Contains(s.App.ProcessName) ? s.App.ColorIndex : null
@@ -101,7 +101,7 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
                 .Where(s => s.EndUtc > dayStartUtc && s.StartUtc < dayEndUtc)
                 .GroupBy(s => mainApps.Contains(s.App.ProcessName) ? s.App.ProcessName : DaySegment.Other)
                 .Select(g => new DaySegment(
-                    Name: g.Key,
+                    Name: mainApps.Contains(g.Key) ? NameOf(g.First().App) : g.Key,
                     ColorIndex: mainApps.Contains(g.Key) ? g.First().App.ColorIndex : null,
                     Total: SumUsage(g, dayStartUtc, dayEndUtc)))
                 .OrderByDescending(s => s.Name == DaySegment.Other)
@@ -134,7 +134,7 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             .AsNoTracking()
             .Where(a => a.IsHidden)
             .OrderBy(a => a.ProcessName)
-            .Select(a => new HiddenApp(a.ProcessName, a.DisplayName ?? a.ProcessName))
+            .Select(a => new HiddenApp(a.ProcessName, NameOf(a)))
             .ToList();
     }
 
@@ -168,4 +168,5 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         TimeSpan.FromTicks(spans.Sum(s => UsagePart(s, fromUtc, toUtc).Ticks));
 
     private static AppCategory? CategoryOf(TrackedApp app) => app.Category ?? KnownApps.Guess(app.ProcessName, app.ExePath);
+    private static string NameOf(TrackedApp app) => app.DisplayName ?? app.ProcessName;
 }

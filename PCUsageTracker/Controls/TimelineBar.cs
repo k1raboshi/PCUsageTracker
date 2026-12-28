@@ -57,6 +57,6 @@ public class TimelineBar : Control
         DateTime time = dayStart.AddDays(x / Bounds.Width);
         TimelineBlock? block = blocks.FirstOrDefault(b => time >= b.Start && time < b.End);
 
-        ToolTip.SetTip(this, block is null ? null : $"{block.ProcessName}, {block.Start:HH:mm} - {block.End:HH:mm}");
+        ToolTip.SetTip(this, block is null ? null : $"{block.DisplayName}, {block.Start:HH:mm} - {block.End:HH:mm}");
     }
 }
