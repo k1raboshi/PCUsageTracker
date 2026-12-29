@@ -3,6 +3,8 @@ using System.Threading;
 
 using Avalonia;
 
+using PCUsageTracker.Services;
+
 namespace PCUsageTracker;
 
 sealed class Program
@@ -15,7 +17,15 @@ sealed class Program
     {
         using var mutex = new Mutex(true, AppInfo.Name, out var createdNew);
         if (!createdNew) return;
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        try
+        {
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("The app crashed", ex);
+            throw;
+        }
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

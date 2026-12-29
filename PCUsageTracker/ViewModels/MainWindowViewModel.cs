@@ -63,7 +63,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
         Refresh();
     }
-    private void Refresh()
+    private void LoadData()
     {
         if (!IsVisible) return;
         if (SelectedDay is not { } date) return;
@@ -91,6 +91,8 @@ public partial class MainWindowViewModel : ViewModelBase
         HiddenApps = _stats.GetHiddenApps();
     }
 
+    private void Refresh() => TryDb("Could not load usage data", LoadData);
+
     private static (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
     {
         switch (period)
@@ -110,24 +112,36 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
+    private static void TryDb(string errorMessage, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex) when (UsageTracker.IsDbError(ex))
+        {
+            Log.Error(errorMessage, ex);
+        }
+    }
+
     [RelayCommand]
     private void Hide(AppUsage app)
     {
-        _stats.SetHidden(app.ProcessName, true);
+        TryDb("Could not hide an app", () => _stats.SetHidden(app.ProcessName, true));
         Refresh();
     }
 
     [RelayCommand]
     private void Unhide(string processName)
     {
-        _stats.SetHidden(processName, false);
+        TryDb("Could not unhide an app", () => _stats.SetHidden(processName, false));
         Refresh();
     }
 
     [RelayCommand]
     private void SetCategory(CategoryChoice choice)
     {
-        _stats.SetCategory(choice.ProcessName, choice.Category);
+        TryDb("Could not change a category", () => _stats.SetCategory(choice.ProcessName, choice.Category));
         Refresh();
     }
 }
