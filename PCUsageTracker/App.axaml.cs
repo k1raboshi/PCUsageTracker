@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -62,6 +63,8 @@ public partial class App : Application
             AppInfo.Name);
         Directory.CreateDirectory(dir);
 
+        var dbPath = Path.Combine(dir, "usage.db");
+        var backupDir = Path.Combine(dir, "Backups");
         var services = new ServiceCollection();
         services.AddDbContextFactory<AppDbContext>(o =>
             o.UseSqlite($"Data Source={Path.Combine(dir, "usage.db")}"));
@@ -72,7 +75,12 @@ public partial class App : Application
 
         using (var db = provider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext())
         {
+            if (File.Exists(dbPath) && db.Database.GetPendingMigrations().Any())
+            {
+                DatabaseBackup.Create(dbPath, backupDir);
+            }
             db.Database.Migrate();
+            DatabaseBackup.DeleteOld(backupDir);
         }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
