@@ -68,7 +68,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (!IsVisible) return;
         if (SelectedDay is not { } date) return;
         var day = DateOnly.FromDateTime(date);
-        var (from, toExclusive) = GetRange(day, SelectedPeriod);
+        var (from, toExclusive) = PeriodRange.Get(day, SelectedPeriod);
         Title = SelectedPeriod switch
         {
             Period.Day => $"{from:ddd, d MMM yyyy}",
@@ -92,25 +92,6 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     private void Refresh() => TryDb("Could not load usage data", LoadData);
-
-    private static (DateOnly From, DateOnly ToExclusive) GetRange(DateOnly day, Period period)
-    {
-        switch (period)
-        {
-            case Period.Day:
-                return (day, day.AddDays(1));
-            case Period.Week:
-                int daysBack = ((int)day.DayOfWeek + 6) % 7;
-                var monday = day.AddDays(-daysBack);
-                return (monday, monday.AddDays(7));
-            case Period.Month:
-                DateOnly firstDayMonth = new DateOnly(day.Year, day.Month, 1);
-                return (firstDayMonth, firstDayMonth.AddMonths(1));
-            default:
-                throw new ArgumentOutOfRangeException(nameof(period), period, null);
-
-        }
-    }
 
     private static void TryDb(string errorMessage, Action action)
     {
