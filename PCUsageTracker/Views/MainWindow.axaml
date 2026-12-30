@@ -62,7 +62,7 @@
     </ItemsControl>
 
     <ScrollViewer>
-      <StackPanel>
+      <StackPanel Margin="0,0,12,0">
         <ItemsControl ItemsSource="{Binding Usages}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="models:AppUsage">

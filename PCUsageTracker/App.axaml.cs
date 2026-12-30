@@ -67,7 +67,7 @@ public partial class App : Application
         var backupDir = Path.Combine(dir, "Backups");
         var services = new ServiceCollection();
         services.AddDbContextFactory<AppDbContext>(o =>
-            o.UseSqlite($"Data Source={Path.Combine(dir, "usage.db")}"));
+            o.UseSqlite($"Data Source={dbPath}"));
         services.AddSingleton<UsageTracker>();
         services.AddSingleton<UsageStats>();
         services.AddTransient<MainWindowViewModel>();
