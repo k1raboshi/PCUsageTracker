@@ -2,7 +2,7 @@
 
 A small Windows app that shows where your time at the PC goes. It runs in the tray, records which app you're using, and keeps everything on your computer.
 
-[Day view with the timeline and app list](docs/screenshot.png)
+![Day view with the timeline and app list](docs/screenshot.png)
 
 ## Features
 
