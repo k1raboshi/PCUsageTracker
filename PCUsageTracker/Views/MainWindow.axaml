@@ -9,7 +9,7 @@
         x:Class="PCUsageTracker.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         x:Name="Root"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/logo.ico"
         Title="PCUsageTracker"
         Width="400"
         Height="450">
