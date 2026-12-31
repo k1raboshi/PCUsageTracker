@@ -14,23 +14,27 @@
         Width="400"
         Height="450">
 
-  <Design.DataContext>
-    <!-- This only sets the DataContext for the previewer in an IDE,
-         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-    <vm:MainWindowViewModel />
-  </Design.DataContext>
-
   <DockPanel Margin="8">
-    <TextBlock FontWeight="Bold" TextAlignment="Center" DockPanel.Dock="Top" Text="{Binding Title}" />
-    <StackPanel Margin="0 5" DockPanel.Dock="Top" Orientation="Horizontal">
+    <Grid ColumnDefinitions="Auto,*,Auto" DockPanel.Dock="Top">
+      <Button Width="40" Height="32" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+              Grid.Column="0" Content="‹"
+              Command="{Binding GoToPreviousCommand}" Padding="0" />
+      <TextBlock VerticalAlignment="Center" Grid.Column="1" FontWeight="Bold" TextAlignment="Center"
+                 Text="{Binding Title}" />
+      <Button Width="40" Height="32" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+              Grid.Column="2" Content="›"
+              Command="{Binding GoToNextCommand}" Padding="0" />
+    </Grid>
+
+    <StackPanel Margin="0 5" Spacing="5" DockPanel.Dock="Top" Orientation="Horizontal">
       <CalendarDatePicker
-        Margin="0 0 5 0"
         SelectedDate="{Binding SelectedDay}"
         PlaceholderText="Select a day"
         DisplayDateEnd="{Binding Today}" />
       <ComboBox ItemsSource="{Binding Periods}"
                 SelectedItem="{Binding SelectedPeriod}"
                 Width="140" />
+      <Button Content="Today" Command="{Binding GoToTodayCommand}" />
     </StackPanel>
     <StackPanel DockPanel.Dock="Top" Margin="0 0 0 8" IsVisible="{Binding IsDay}">
       <Grid ColumnDefinitions="*,2*,2*,2*,*">

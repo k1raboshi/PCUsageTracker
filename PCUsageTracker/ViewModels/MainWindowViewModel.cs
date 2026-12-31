@@ -17,13 +17,16 @@ public partial class MainWindowViewModel : ViewModelBase
     public bool IsDay => SelectedPeriod == Period.Day;
     public IReadOnlyList<Period> Periods { get; } = Enum.GetValues<Period>();
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GoToNextCommand))]
     public partial DateTime Today { get; private set; } = DateTime.Today;
     [ObservableProperty]
     public partial IReadOnlyList<AppUsage> Usages { get; private set; } = [];
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GoToNextCommand))]
     public partial DateTime? SelectedDay { get; set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDay))]
+    [NotifyCanExecuteChangedFor(nameof(GoToNextCommand))]
     public partial Period SelectedPeriod { get; set; } = Period.Day;
     [ObservableProperty]
     public partial string Title { get; private set; } = "";
@@ -124,5 +127,42 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         TryDb("Could not change a category", () => _stats.SetCategory(choice.ProcessName, choice.Category));
         Refresh();
+    }
+
+    [RelayCommand]
+    private void GoToPrevious()
+    {
+        MoveBy(-1);
+    }
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void GoToNext()
+    {
+        MoveBy(1);
+    }
+    [RelayCommand]
+    private void GoToToday()
+    {
+        SelectedDay = Today;
+    }
+
+    private void MoveBy(int steps)
+    {
+        if (SelectedDay is not { } date) return;
+        var newDate = PeriodRange.Move(DateOnly.FromDateTime(date), SelectedPeriod, steps);
+
+        if (newDate > DateOnly.FromDateTime(Today))
+        {
+            SelectedDay = Today;
+            return;
+        }
+
+        SelectedDay = newDate.ToDateTime(TimeOnly.MinValue);
+    }
+
+    private bool CanGoNext()
+    {
+        if (SelectedDay is not { } date) return false;
+        var (_, toExclusive) = PeriodRange.Get(DateOnly.FromDateTime(date), SelectedPeriod);
+        return toExclusive <= DateOnly.FromDateTime(Today);
     }
 }

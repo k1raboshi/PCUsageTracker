@@ -18,4 +18,15 @@ public class PeriodRangeTests
 
         Assert.Equal((DateOnly.Parse(from), DateOnly.Parse(toExclusive)), range);
     }
+
+    [Theory]
+    [InlineData("2026-12-31", Period.Day, 1, "2027-01-01")]
+    [InlineData("2026-12-30", Period.Week, -1, "2026-12-23")]
+    [InlineData("2026-12-31", Period.Month, -1, "2026-11-30")]
+    public void Move_returns_correct_day(string day, Period period, int steps, string newDay)
+    {
+        var movedDay = PeriodRange.Move(DateOnly.Parse(day), period, steps);
+
+        Assert.Equal(DateOnly.Parse(newDay), movedDay);
+    }
 }
