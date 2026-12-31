@@ -79,3 +79,7 @@ dotnet publish PCUsageTracker -c Release -r win-x64 --self-contained -o publish
 ```
 
 Built with C#, [Avalonia](https://avaloniaui.net), EF Core with SQLite, CsWin32 and NAudio.
+
+## License
+
+[MIT](LICENSE)
