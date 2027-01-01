@@ -20,6 +20,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(GoToNextCommand))]
     public partial DateTime Today { get; private set; } = DateTime.Today;
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FilteredUsages))]
     public partial IReadOnlyList<AppUsage> Usages { get; private set; } = [];
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoToNextCommand))]
@@ -40,6 +41,12 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial List<HiddenApp> HiddenApps { get; private set; } = [];
     [ObservableProperty]
     public partial List<CategoryUsage> Categories { get; private set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FilteredUsages))]
+    public partial string SearchApp { get; set; } = "";
+    public List<AppUsage> FilteredUsages => Usages
+        .Where(u => u.DisplayName.Contains(SearchApp, StringComparison.OrdinalIgnoreCase))
+        .ToList();
     public MainWindowViewModel(UsageTracker tracker, UsageStats stats)
     {
         _tracker = tracker;

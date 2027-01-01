@@ -64,10 +64,11 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    <TextBox Margin="0,0,12,8" DockPanel.Dock="Top" Text="{Binding SearchApp}" PlaceholderText="Enter app name" />
 
     <ScrollViewer>
       <StackPanel Margin="0,0,12,0">
-        <ItemsControl ItemsSource="{Binding Usages}">
+        <ItemsControl ItemsSource="{Binding FilteredUsages}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="models:AppUsage">
               <Border Margin="0,0,0,4" Padding="5" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6"
