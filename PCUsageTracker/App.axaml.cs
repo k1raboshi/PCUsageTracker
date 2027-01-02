@@ -21,6 +21,14 @@ namespace PCUsageTracker;
 
 public partial class App : Application
 {
+    public static readonly StyledProperty<string> TrayToolTipProperty =
+        AvaloniaProperty.Register<App, string>(nameof(TrayToolTip), AppInfo.Name);
+
+    public string TrayToolTip
+    {
+        get => GetValue(TrayToolTipProperty);
+        private set => SetValue(TrayToolTipProperty, value);
+    }
 
     public bool StartWithWindows
     {
@@ -87,6 +95,22 @@ public partial class App : Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var tracker = provider.GetRequiredService<UsageTracker>();
             desktop.Exit += (_, _) => tracker.Stop();
+            var stats = provider.GetRequiredService<UsageStats>();
+            tracker.Changed += (_, _) =>
+            {
+                try
+                {
+                    var today = DateTime.Today;
+                    var total = stats.GetTotal(
+                        DateOnly.FromDateTime(today),
+                        DateOnly.FromDateTime(today.AddDays(1)));
+                    TrayToolTip = $"Today: {(int)total.TotalHours} h {total.Minutes} min";
+                }
+                catch (Exception ex) when (UsageTracker.IsDbError(ex))
+                {
+                    Log.Error("Could not update the tray tooltip", ex);
+                }
+            };
             tracker.Start();
 
             _window = new MainWindow

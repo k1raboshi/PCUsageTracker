@@ -17,7 +17,7 @@
 
   <TrayIcon.Icons>
     <TrayIcons>
-      <TrayIcon Icon="/Assets/logo.ico" ToolTipText="PCUsageTracker" Command="{Binding ShowCommand}">
+      <TrayIcon Icon="/Assets/logo.ico" ToolTipText="{Binding TrayToolTip}" Command="{Binding ShowCommand}">
         <TrayIcon.Menu>
           <NativeMenu>
             <NativeMenuItem Header="Open" Command="{Binding ShowCommand}" />

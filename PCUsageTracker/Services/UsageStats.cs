@@ -138,6 +138,18 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
             .ToList();
     }
 
+    public TimeSpan GetTotal(DateOnly from, DateOnly toExclusive)
+    {
+        var dayStartUtc = ToUtc(from);
+        var dayEndUtc = ToUtc(toExclusive);
+
+        using var dbContext = dbFactory.CreateDbContext();
+        var spans = SpansBetween(dbContext, dayStartUtc, dayEndUtc)
+            .AsEnumerable();
+
+        return SumUsage(spans, dayStartUtc, dayEndUtc);
+    }
+
     private static (DateTime Start, DateTime End) Clip(UsageSpan s, DateTime from, DateTime to)
     {
         var start = s.StartUtc < from ? from : s.StartUtc;
