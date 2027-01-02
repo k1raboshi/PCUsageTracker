@@ -150,6 +150,34 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
         return SumUsage(spans, dayStartUtc, dayEndUtc);
     }
 
+    public List<ExportRow> GetExportRows(DateOnly from, DateOnly toExclusive)
+    {
+        var fromUtc = ToUtc(from);
+        var toExclusiveUtc = ToUtc(toExclusive);
+
+        using var dbContext = dbFactory.CreateDbContext();
+        var spans = SpansBetween(dbContext, fromUtc, toExclusiveUtc)
+            .OrderBy(s => s.StartUtc)
+            .AsEnumerable()
+            .Select(s =>
+            {
+                var (start, end) = Clip(s, fromUtc, toExclusiveUtc);
+                start = ToWholeSecond(start);
+                end = ToWholeSecond(end);
+                return new ExportRow(
+                    App: NameOf(s.App),
+                    Category: CategoryOf(s.App),
+                    Start: start.ToLocalTime(),
+                    End: end.ToLocalTime(),
+                    Duration: end - start
+                );
+            })
+            .Where(r => r.Duration > TimeSpan.Zero)
+            .ToList();
+
+        return spans;
+    }
+
     private static (DateTime Start, DateTime End) Clip(UsageSpan s, DateTime from, DateTime to)
     {
         var start = s.StartUtc < from ? from : s.StartUtc;
@@ -172,6 +200,8 @@ public class UsageStats(IDbContextFactory<AppDbContext> dbFactory)
 
         db.SaveChanges();
     }
+
+    private static DateTime ToWholeSecond(DateTime t) => new(t.Ticks - t.Ticks % TimeSpan.TicksPerSecond, t.Kind);
 
     private static DateTime ToUtc(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
     private static IQueryable<UsageSpan> SpansBetween(AppDbContext db, DateTime fromUtc, DateTime toUtc) =>

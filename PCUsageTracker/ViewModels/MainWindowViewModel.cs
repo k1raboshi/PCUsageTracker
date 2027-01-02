@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -113,6 +116,16 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             Log.Error(errorMessage, ex);
         }
+    }
+
+    public (DateOnly From, DateOnly ToExclusive) GetShownRange() =>
+        PeriodRange.Get(DateOnly.FromDateTime(SelectedDay ?? Today), SelectedPeriod);
+
+    public void Export(Stream stream, DateOnly from, DateOnly toExclusive)
+    {
+        var rows = _stats.GetExportRows(from, toExclusive);
+        using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        CsvExport.Write(writer, rows, CultureInfo.CurrentCulture.TextInfo.ListSeparator);
     }
 
     [RelayCommand]
