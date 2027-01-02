@@ -34,8 +34,24 @@ public sealed class CsvExportTests : IDisposable
         _db.AddSpan("rider", "2026-12-30 10:00", "2026-12-30 10:05");
         _db.AddSpan("secret", "2026-12-30 12:00", "2026-12-30 13:00");
 
-        var rows = new UsageStats(_db).GetExportRows(new DateOnly(2026, 12, 30), new DateOnly(2026, 12, 31));
+        var rows = new UsageStats(_db).GetExportRows(
+            new DateOnly(2026, 12, 30),
+            new DateOnly(2026, 12, 31));
 
         Assert.Equal([5, 30], rows.ConvertAll(r => r.Duration.TotalMinutes));
+    }
+
+    [Fact]
+    public void Times_are_cut_to_whole_seconds_and_empty_rows_are_skipped()
+    {
+        _db.AddApp("rider");
+        _db.AddSpan("rider", "2026-12-30 10:00:00.9", "2026-12-30 10:00:02.1"); // 1.2 s, shown as 2
+        _db.AddSpan("rider", "2026-12-30 10:00:05.1", "2026-12-30 10:00:05.8"); // same second, skipped
+
+        var rows = new UsageStats(_db).GetExportRows(
+            new DateOnly(2026, 12, 30),
+            new DateOnly(2026, 12, 31));
+
+        Assert.Equal([2], rows.ConvertAll(r => r.Duration.TotalSeconds));
     }
 }
