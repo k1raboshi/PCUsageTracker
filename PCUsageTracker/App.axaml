@@ -24,6 +24,8 @@
             <NativeMenuItem Header="Start with Windows" ToggleType="CheckBox"
                             IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
             <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Pause tracking" ToggleType="CheckBox"
+                            IsChecked="{Binding IsPaused, Mode=TwoWay}" />
             <NativeMenuItem Header="Exit" Command="{Binding ExitCommand}" />
           </NativeMenu>
         </TrayIcon.Menu>

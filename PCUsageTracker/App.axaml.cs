@@ -40,6 +40,43 @@ public partial class App : Application
         }
     }
     private MainWindow? _window;
+    private UsageTracker? _tracker;
+    private UsageStats? _stats;
+    public bool IsPaused
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+
+            if (value) _tracker?.Stop();
+            else _tracker?.Start();
+
+            UpdateTrayToolTip();
+        }
+    }
+    private void UpdateTrayToolTip()
+    {
+        if (IsPaused)
+        {
+            TrayToolTip = "Paused";
+            return;
+        }
+        if (_stats is null) return;
+        try
+        {
+            var today = DateTime.Today;
+            var total = _stats.GetTotal(
+                DateOnly.FromDateTime(today),
+                DateOnly.FromDateTime(today.AddDays(1)));
+            TrayToolTip = $"Today: {(int)total.TotalHours} h {total.Minutes} min";
+        }
+        catch (Exception ex) when (UsageTracker.IsDbError(ex))
+        {
+            Log.Error("Could not update the tray tooltip", ex);
+        }
+    }
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -93,25 +130,11 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var tracker = provider.GetRequiredService<UsageTracker>();
-            desktop.Exit += (_, _) => tracker.Stop();
-            var stats = provider.GetRequiredService<UsageStats>();
-            tracker.Changed += (_, _) =>
-            {
-                try
-                {
-                    var today = DateTime.Today;
-                    var total = stats.GetTotal(
-                        DateOnly.FromDateTime(today),
-                        DateOnly.FromDateTime(today.AddDays(1)));
-                    TrayToolTip = $"Today: {(int)total.TotalHours} h {total.Minutes} min";
-                }
-                catch (Exception ex) when (UsageTracker.IsDbError(ex))
-                {
-                    Log.Error("Could not update the tray tooltip", ex);
-                }
-            };
-            tracker.Start();
+            _tracker = provider.GetRequiredService<UsageTracker>();
+            desktop.Exit += (_, _) => _tracker.Stop();
+            _stats = provider.GetRequiredService<UsageStats>();
+            _tracker.Changed += (_, _) => UpdateTrayToolTip();
+            _tracker.Start();
 
             _window = new MainWindow
             {
